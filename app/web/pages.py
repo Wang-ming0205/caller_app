@@ -10,8 +10,15 @@ def dashboard(request: Request):
 
 @router.get("/login")
 def login_page(request: Request):
-    return templates.TemplateResponse("auth/login.html", {"request": request, "title": "登入"})
-
+    # return templates.TemplateResponse("auth/login.html", {"request": request, "title": "登入"})
+    return templates.TemplateResponse(
+        "auth/login.html",
+        {
+            "request": request,
+            "title": "登入",
+            "public_page": True,
+        },
+    )
 @router.get("/customers")
 def customers_page(request: Request):   
     return templates.TemplateResponse("customers/list.html", {"request": request, "title": "客戶管理"})

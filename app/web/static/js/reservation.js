@@ -5,12 +5,23 @@ const guestAppointments = document.getElementById("guest-appointments");
 const guestLookupLast3 = document.getElementById("guest-lookup-last3");
 const guestLookupBirthday = document.getElementById("guest-lookup-birthday");
 const guestLookupCustomer = document.getElementById("guest-lookup-customer");
-const guestLookupButton = document.getElementById("guest-lookup-button");
-const guestBookingButton = document.getElementById("guest-booking-button");
+
+// use new varible
+// const guestLookupButton = document.getElementById("guest-lookup-button");
+// const guestBookingButton = document.getElementById("guest-booking-button");
+
 const guestFieldsets = [
   guestBookingForm.querySelector("fieldset"),
   guestFirstBookingForm.querySelector("fieldset"),
 ];
+
+// 261129 add varible 
+const guestLookupButton =
+  document.getElementById("guest-lookup-button");
+const guestFirstLookupButton =
+  document.getElementById("guest-first-lookup-button");
+const guestBookingButton =
+  document.getElementById("guest-booking-button");
 
 
 
@@ -181,47 +192,130 @@ guestBookingForm.addEventListener("submit", (event) => {
   });
 });
 
-guestFirstBookingForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  ////////以下新增一行 
-  const name = fields.get("name").trim();
-  // const fields = new FormData(guestFirstBookingForm); --no this 
-  const identity = {
-    phone_number: fields.get("phone_number").trim(),
-    birthday: fields.get("birthday") || null, //add null,can has var or not
-    name
-  };
-///////////////////add this event 
-  guestFirstLookupButton.addEventListener("click", () => {
+// use new version to guestFirstBookingForm
+// guestFirstBookingForm.addEventListener("submit", (event) => {
+//   event.preventDefault();
+//   ////////以下新增一行 
+//   const name = fields.get("name").trim();
+//   // const fields = new FormData(guestFirstBookingForm); --no this 
+//   const identity = {
+//     phone_number: fields.get("phone_number").trim(),
+//     birthday: fields.get("birthday") || null, //add null,can has var or not
+//     name
+//   };
+// ///////////////////add this event 
+//   guestFirstLookupButton.addEventListener("click", () => {
+//   const fields = new FormData(guestFirstBookingForm);
+//   const identity = {
+//     phone_number: fields.get("phone_number").trim(),
+//     birthday: fields.get("birthday") || null,
+//     name: fields.get("name").trim(),
+//   };
+
+//   if (!identity.phone_number || !identity.name) {
+//     guestMessage.textContent = "請輸入完整手機號碼和姓名。";
+//     return;
+//   }
+
+//   runReservationAction("查詢中…", async () => {
+//     const appointments = await readReservation(
+//       "lookup",
+//       identity,
+//       "無法讀取預約清單。",
+//     );
+//     guestMessage.textContent = appointments.length ? "" : "查無符合的預約。";
+//     renderGuestAppointments(appointments, identity);
+//   }, "無法讀取預約清單。");
+//   });
+
+//   submitGuestBooking("book", "lookup", identity, {
+//     name: fields.get("name").trim(),
+//     starts_at: new Date(fields.get("starts_at")).toISOString(),
+//     service_name: fields.get("service_name").trim(),
+//   });
+// });
+// new version 261129
+
+guestFirstLookupButton.addEventListener("click", () => {
   const fields = new FormData(guestFirstBookingForm);
+
   const identity = {
-    phone_number: fields.get("phone_number").trim(),
+    phone_number: String(
+      fields.get("phone_number") || "",
+    ).trim(),
     birthday: fields.get("birthday") || null,
-    name: fields.get("name").trim(),
+    name: String(
+      fields.get("name") || "",
+    ).trim(),
   };
 
   if (!identity.phone_number || !identity.name) {
-    guestMessage.textContent = "請輸入完整手機號碼和姓名。";
+    guestMessage.textContent =
+      "請輸入完整手機號碼和姓名。";
     return;
   }
 
-  runReservationAction("查詢中…", async () => {
-    const appointments = await readReservation(
-      "lookup",
-      identity,
-      "無法讀取預約清單。",
-    );
-    guestMessage.textContent = appointments.length ? "" : "查無符合的預約。";
-    renderGuestAppointments(appointments, identity);
-  }, "無法讀取預約清單。");
-  });
+  runReservationAction(
+    "查詢中…",
+    async () => {
+      const appointments = await readReservation(
+        "lookup",
+        identity,
+        "無法讀取預約清單。",
+      );
 
-  submitGuestBooking("book", "lookup", identity, {
-    name: fields.get("name").trim(),
-    starts_at: new Date(fields.get("starts_at")).toISOString(),
-    service_name: fields.get("service_name").trim(),
-  });
+      guestMessage.textContent =
+        appointments.length ? "" : "查無符合的預約。";
+
+      renderGuestAppointments(
+        appointments,
+        identity,
+      );
+    },
+    "無法讀取預約清單。",
+  );
 });
+
+guestFirstBookingForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const fields = new FormData(guestFirstBookingForm);
+
+  const identity = {
+    phone_number: String(
+      fields.get("phone_number") || "",
+    ).trim(),
+    birthday: fields.get("birthday") || null,
+    name: String(
+      fields.get("name") || "",
+    ).trim(),
+  };
+
+  const startsAt = String(
+    fields.get("starts_at") || "",
+  );
+
+  const serviceName = String(
+    fields.get("service_name") || "",
+  ).trim();
+
+  if (!startsAt || !serviceName) {
+    guestMessage.textContent =
+      "請填寫預約時間和服務項目。";
+    return;
+  }
+
+  submitGuestBooking(
+    "book",
+    "lookup",
+    identity,
+    {
+      starts_at: new Date(startsAt).toISOString(),
+      service_name: serviceName,
+    },
+  );
+});
+
 
 loadGuestCandidates();
 

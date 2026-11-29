@@ -6,7 +6,7 @@ from fastapi import (
     UploadFile,
     File,
     )
-from sqlalchemy import select
+from sqlalchemy import select , func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -108,14 +108,36 @@ def list_customers(
     stmt = stmt.order_by(Customer.id.desc()).limit(5)
     return list(db.execute(stmt).scalars().all())
 
-@router.get("/all", response_model=list[CustomerOut])
+@router.get("/all")
 def list_all_customers(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    stmt = select(Customer).order_by(Customer.id.desc())
-    return list(db.execute(stmt).scalars().all())
+    total = db.scalar(
+        select(func.count(Customer.id))
+    ) or 0
 
+    stmt = (
+        select(Customer)
+        .order_by(Customer.id.desc())
+        .offset((page - 1) * page_size)
+        .limit(page_size)
+    )
+
+    customers = list(
+        db.execute(stmt)
+        .scalars()
+        .all()
+    )
+
+    return {
+        "items": customers,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+    }    
 
 @router.get("/by-phone/{phone_number}", response_model=CustomerOut)
 def get_customer_by_phone(

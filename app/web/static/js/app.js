@@ -7,6 +7,11 @@ let apiLoadingCount = 0;
 let apiLoadingCloseTimer = null;
 let apiLoadingStartedAt = 0;
 const API_LOADING_MIN_MS = 800;
+
+//add new varible 261129
+let customerListPage = 1;
+const CUSTOMER_PAGE_SIZE = 50;
+
 let isInitialPageLoad =
   sessionStorage.getItem("page_navigation_loading") === "true";
 
@@ -438,10 +443,13 @@ async function showTodayAppointmentList() {
 // ///////////////////////////以下新增
 
 // }
+
 //以下新版的login
 async function login() {
+  let data;
+
   try {
-    const data = await api("/auth/login", {
+    data = await api("/auth/login", {
       method: "POST",
       body: JSON.stringify({
         username: document.getElementById("username").value,
@@ -771,6 +779,8 @@ async function loadLatestCustomers() {
 
   try {
     const data = await api("/customers/");
+
+    hideCustomerPagination(); //261129 new connection
     renderCustomerTable(data);
   } catch (err) {
     showError(
@@ -780,19 +790,81 @@ async function loadLatestCustomers() {
   }
 }
 
-async function loadAllCustomers() {
+//261129 new version func
+// async function loadAllCustomers() {
+//   const list = document.getElementById("customer-list");
+
+//   if (!list) return;
+
+//   try {
+//     const data = await api("/customers/all");
+//     renderCustomerTable(data);
+//   } catch (err) {
+//     showError("讀取全部客戶失敗", err);
+//   }
+// }
+
+// new
+async function loadAllCustomers(page = 1) {
   const list = document.getElementById("customer-list");
 
   if (!list) return;
 
   try {
-    const data = await api("/customers/all");
-    renderCustomerTable(data);
+    const data = await api(
+      `/customers/all?page=${page}&page_size=${CUSTOMER_PAGE_SIZE}`,
+    );
+
+    customerListPage = data.page;
+    renderCustomerTable(data.items);
+
+    const pagination =
+      document.getElementById("customer-pagination");
+    const pageInfo =
+      document.getElementById("customer-page-info");
+    const prevButton =
+      document.getElementById("customer-page-prev");
+    const nextButton =
+      document.getElementById("customer-page-next");
+
+    const totalPages = Math.max(
+      1,
+      Math.ceil(data.total / data.page_size),
+    );
+
+    pagination.hidden = data.total <= data.page_size;
+
+    pageInfo.textContent =
+      `第 ${data.page} / ${totalPages} 頁，共 ${data.total} 位`;
+
+    prevButton.disabled = data.page <= 1;
+    nextButton.disabled = data.page >= totalPages;
+
+    prevButton.onclick = () => {
+      if (customerListPage > 1) {
+        loadAllCustomers(customerListPage - 1);
+      }
+    };
+
+    nextButton.onclick = () => {
+      if (customerListPage < totalPages) {
+        loadAllCustomers(customerListPage + 1);
+      }
+    };
   } catch (err) {
     showError("讀取全部客戶失敗", err);
   }
 }
 
+// connection loadAllCustomers func
+function hideCustomerPagination() {
+  const pagination =
+    document.getElementById("customer-pagination");
+
+  if (pagination) {
+    pagination.hidden = true;
+  }
+}
 async function searchCustomers() {
   const q = document
     .getElementById("q")
@@ -809,6 +881,7 @@ async function searchCustomers() {
       `/customers/search/list?q=${encodeURIComponent(q)}`,
     );
 
+    hideCustomerPagination();//261129 new connection 
     renderCustomerTable(data);
   } catch (err) {
     showError("查詢失敗", err);
@@ -976,59 +1049,60 @@ async function initCustomerEditPage() {
     );
   }
 }
-////////////add 261124
-const guestFirstLookupButton =
-  document.getElementById("guest-first-lookup-button");
+// ////////////remove 261124
+// const guestFirstLookupButton =
+//   document.getElementById("guest-first-lookup-button");
 
-////////////add 261124
-guestFirstBookingForm.addEventListener("submit", (event) => {
-  event.preventDefault();
+// ////////////add 261124
+// guestFirstBookingForm.addEventListener("submit", (event) => {
+//   event.preventDefault();
 
-  const fields = new FormData(guestFirstBookingForm);
-  const name = fields.get("name").trim();
+//   const fields = new FormData(guestFirstBookingForm);
+//   const name = fields.get("name").trim();
 
-  const identity = {
-    phone_number: fields.get("phone_number").trim(),
-    birthday: fields.get("birthday") || null,
-    name,
-  };
+//   const identity = {
+//     phone_number: fields.get("phone_number").trim(),
+//     birthday: fields.get("birthday") || null,
+//     name,
+//   };
 
-  submitGuestBooking("book", "lookup", identity, {
-    starts_at: new Date(fields.get("starts_at")).toISOString(),
-    service_name: fields.get("service_name").trim(),
-  });
-});
+//   submitGuestBooking("book", "lookup", identity, {
+//     starts_at: new Date(fields.get("starts_at")).toISOString(),
+//     service_name: fields.get("service_name").trim(),
+//   });
+// });
 
-guestFirstLookupButton.addEventListener("click", () => {
-  const fields = new FormData(guestFirstBookingForm);
+// guestFirstLookupButton.addEventListener("click", () => {
+//   const fields = new FormData(guestFirstBookingForm);
 
-  const identity = {
-    phone_number: fields.get("phone_number").trim(),
-    birthday: fields.get("birthday") || null,
-    name: fields.get("name").trim(),
-  };
+//   const identity = {
+//     phone_number: fields.get("phone_number").trim(),
+//     birthday: fields.get("birthday") || null,
+//     name: fields.get("name").trim(),
+//   };
 
-  if (!identity.phone_number || !identity.name) {
-    guestMessage.textContent = "請輸入完整手機號碼和姓名。";
-    return;
-  }
+//   if (!identity.phone_number || !identity.name) {
+//     guestMessage.textContent = "請輸入完整手機號碼和姓名。";
+//     return;
+//   }
 
-  runReservationAction("查詢中…", async () => {
-    const appointments = await readReservation(
-      "lookup",
-      identity,
-      "無法讀取預約清單。",
-    );
+//   runReservationAction("查詢中…", async () => {
+//     const appointments = await readReservation(
+//       "lookup",
+//       identity,
+//       "無法讀取預約清單。",
+//     );
 
-    guestMessage.textContent =
-      appointments.length ? "" : "查無符合的預約。";
+//     guestMessage.textContent =
+//       appointments.length ? "" : "查無符合的預約。";
 
-    renderGuestAppointments(appointments, identity);
-  }, "無法讀取預約清單。");
-});
+//     renderGuestAppointments(appointments, identity);
+//   }, "無法讀取預約清單。");
+// });
 
 
 // ===== 新增：送出編輯表單 =====
+
 async function submitCustomerEdit(event) {
   event.preventDefault();
 

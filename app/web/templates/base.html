@@ -6,8 +6,58 @@
   <title>{{ title or "Barbershop CRM" }}</title>
   <link rel="stylesheet" href="/static/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/css/style.css?v=20261124-1">
+  <style>
+    body.page-auth-pending {
+      visibility: hidden;
+    }
+  body.page-auth-pending {
+    visibility: hidden;
+  }
+
+  body.page-auth-pending #auth-required-screen {
+    visibility: visible;
+  }
+
+  .auth-required-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    place-items: center;
+    padding: 24px;
+    background: rgba(35, 39, 43, 0.72);
+  }
+
+  .auth-required-screen.is-visible {
+    display: grid;
+  }
+
+  .auth-required-card {
+    width: min(100%, 420px);
+    padding: 32px 24px;
+    border-radius: 16px;
+    background: #f5f3ee;
+    text-align: center;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.25);
+  }
+
+  .auth-required-icon {
+    margin-bottom: 16px;
+    color: #526d86;
+  }
+
+  .auth-required-card h2 {
+    margin-bottom: 8px;
+  }
+
+  .auth-required-card p {
+    color: #666;
+  }
+</style>
 </head>
-<body>
+<body  data-public-page="{{ 'true' if public_page|default(false) else 'false' }}"
+  class="{{ '' if public_page|default(false) else 'page-auth-pending' }}"
+>
   <aside class="sidebar">
     <div class="brand">Barbershop CRM</div>
     <nav>
@@ -28,14 +78,6 @@
         <h1>{{ title or "Barbershop CRM" }}</h1>
         <p id="login-status">檢查登入狀態中...</p>
       </div>
-
-{#      <div class="d-flex align-items-center gap-1">
-        <button
-          id="auth-btn"
-          class="btn"
-          type="button"
-          onclick="handleAuthButton()"
-        >登入</button>  11.24 cancel #}
        {#add new button #}
        <div class="d-flex align-items-center gap-1">
         <button
@@ -72,9 +114,79 @@
 
     {% block content %}{% endblock %}
   </main>
+<div id="auth-required-screen" class="auth-required-screen">
+  <div class="auth-required-card">
+    <div class="auth-required-icon" aria-hidden="true">
+      <svg
+        width="58"
+        height="58"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="4" y="10" width="16" height="11" rx="2"></rect>
+        <path d="M8 10V7a4 4 0 1 1 8 0v3"></path>
+        <path d="M12 14v3"></path>
+      </svg>
+    </div>
+
+    <h2 id="auth-required-title">請先登入</h2>
+    <p id="auth-required-message">登入後才能查看這個頁面。</p>
+
+    <button
+      class="btn"
+      type="button"
+      onclick="window.location.replace('/login')"
+    >
+      前往登入
+    </button>
+  </div>
+</div>
 
   <script src="/static/js/sweetalert2.all.min.js?v=20260607"></script>
   <script src="/static/js/app.js?v=20261124-1"></script>
+  <script>
+    const isPublicPage =
+      document.body.dataset.publicPage === "true";
+
+    if (isPublicPage) {
+      checkLoginStatus(false);
+    } else {
+      const hadToken =
+        Boolean(localStorage.getItem("access_token"));
+
+      checkLoginStatus(false).then((isLoggedIn) => {
+        if (isLoggedIn) {
+          document.body.classList.remove("page-auth-pending");
+          return;
+        }
+
+        const title =
+          document.getElementById("auth-required-title");
+        const message =
+          document.getElementById("auth-required-message");
+        const screen =
+          document.getElementById("auth-required-screen");
+
+        title.textContent = hadToken
+          ? "登入狀態已失效"
+          : "尚未登入";
+
+        message.textContent = hadToken
+          ? "請重新登入後再查看此頁面。即將前往登入頁。"
+          : "登入後才能查看此頁面。即將前往登入頁。";
+
+        screen.classList.add("is-visible");
+
+        setTimeout(() => {
+          window.location.replace("/login");
+        }, 1500);
+      });
+    }
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

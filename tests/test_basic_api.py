@@ -189,6 +189,72 @@ def test_get_customers(client, auth_headers):
     assert response.status_code == 200
     assert isinstance(response.json(), list)
 
+#add new func to test the customer paginates
+def test_get_all_customers_paginates(client, auth_headers):
+    created_ids = []
+
+    for index in range(3):
+        response = client.post(
+            "/api/customers",
+            headers=auth_headers,
+            json={
+                "name": f"分頁測試客戶{['甲', '乙', '丙'][index]}",
+                "phone_number": generate_phone_number(),
+                "birthday": "1990-01-01",
+            },
+        )
+
+        assert response.status_code == 200
+        created_ids.append(response.json()["id"])
+
+    first_page_response = client.get(
+        "/api/customers/all",
+        params={"page": 1, "page_size": 2},
+        headers=auth_headers,
+    )
+
+    assert first_page_response.status_code == 200
+
+    first_page = first_page_response.json()
+
+    assert first_page["total"] == 3
+    assert first_page["page"] == 1
+    assert first_page["page_size"] == 2
+    assert [
+        customer["id"]
+        for customer in first_page["items"]
+    ] == sorted(created_ids, reverse=True)[:2]
+
+    second_page_response = client.get(
+        "/api/customers/all",
+        params={"page": 2, "page_size": 2},
+        headers=auth_headers,
+    )
+
+    assert second_page_response.status_code == 200
+
+    second_page = second_page_response.json()
+
+    assert second_page["total"] == 3
+    assert second_page["page"] == 2
+    assert second_page["page_size"] == 2
+    assert [
+        customer["id"]
+        for customer in second_page["items"]
+    ] == sorted(created_ids, reverse=True)[2:]
+
+
+def test_get_all_customers_rejects_invalid_pagination(
+    client,
+    auth_headers,
+):
+    response = client.get(
+        "/api/customers/all",
+        params={"page": 0, "page_size": 101},
+        headers=auth_headers,
+    )
+
+    assert response.status_code == 422
 
 def test_get_customer_by_id(client, auth_headers, sample_customer):
     response = client.get(
