@@ -298,7 +298,7 @@ async function checkLoginStatus(
     updateAuthButton(true);
     updateAdminResetTrigger(me);
     //以下一行新增的 這樣對嗎?
-    restoreTodayAppointmentReminder();
+    void  restoreTodayAppointmentReminder();
 
     return true;
   } catch (err) {
@@ -321,11 +321,99 @@ async function checkLoginStatus(
 }
 
 ///////////////////新增提醒js func
-function restoreTodayAppointmentReminder() {
+// function restoreTodayAppointmentReminder() {
+//   const button = document.getElementById("appointment-reminder");
+//   if (!button) return;
+
+//   let reminder = null;
+//   try {
+//     reminder = JSON.parse(
+//       sessionStorage.getItem("today_appointment_reminders") || "null",
+//     );
+//   } catch {
+//     sessionStorage.removeItem("today_appointment_reminders");
+//   }
+
+//   if (!reminder || reminder.date !== getTaipeiDateKey()) {
+//     button.hidden = true;
+//     todayAppointmentReminders = [];
+//     sessionStorage.removeItem("today_appointment_toast_pending");
+//     return;
+//   }
+
+//   todayAppointmentReminders = Array.isArray(reminder.appointments)
+//     ? reminder.appointments
+//     : [];
+//   button.hidden = todayAppointmentReminders.length === 0;
+
+//   const count = document.getElementById("appointment-reminder-count");
+//   if (count) count.textContent = String(todayAppointmentReminders.length);
+
+//   if (
+//     todayAppointmentReminders.length > 0 &&
+//     sessionStorage.getItem("today_appointment_toast_pending") === "true"
+//   ) {
+//     sessionStorage.removeItem("today_appointment_toast_pending");
+
+//     if (hasSwal()) {
+//       Swal.fire({
+//         toast: true,
+//         icon: "info",
+//         title: `今日有 ${todayAppointmentReminders.length} 筆預約`,
+//         position: "top-end",
+//         showConfirmButton: false,
+//         timer: 4000,
+//         timerProgressBar: true,
+//       });
+//     }
+//   }
+// }
+async function restoreTodayAppointmentReminder() {
   const button = document.getElementById("appointment-reminder");
   if (!button) return;
 
+  const allowedRoles = ["admin", "manager", "staff"];
+
+  if (!allowedRoles.includes(currentUser?.role)) {
+    button.hidden = true;
+    todayAppointmentReminders = [];
+    return;
+  }
+
+  if (
+    sessionStorage.getItem("today_appointment_fetch_pending") === "true"
+  ) {
+    sessionStorage.removeItem("today_appointment_fetch_pending");
+
+    try {
+      const appointments = await api("/customer_reservation", {
+        showLoading: false,
+        cache: "no-store",
+      });
+
+      sessionStorage.setItem(
+        "today_appointment_reminders",
+        JSON.stringify({
+          date: getTaipeiDateKey(),
+          appointments,
+        }),
+      );
+
+      if (appointments.length > 0) {
+        sessionStorage.setItem(
+          "today_appointment_toast_pending",
+          "true",
+        );
+      }
+    } catch (err) {
+      console.error("今日預約提醒讀取失敗", err);
+      sessionStorage.removeItem("today_appointment_reminders");
+      sessionStorage.removeItem("today_appointment_toast_pending");
+    }
+  }
+
   let reminder = null;
+
   try {
     reminder = JSON.parse(
       sessionStorage.getItem("today_appointment_reminders") || "null",
@@ -344,28 +432,30 @@ function restoreTodayAppointmentReminder() {
   todayAppointmentReminders = Array.isArray(reminder.appointments)
     ? reminder.appointments
     : [];
+
   button.hidden = todayAppointmentReminders.length === 0;
 
   const count = document.getElementById("appointment-reminder-count");
-  if (count) count.textContent = String(todayAppointmentReminders.length);
+  if (count) {
+    count.textContent = String(todayAppointmentReminders.length);
+  }
 
-  if (
+  const shouldShowToast =
     todayAppointmentReminders.length > 0 &&
-    sessionStorage.getItem("today_appointment_toast_pending") === "true"
-  ) {
-    sessionStorage.removeItem("today_appointment_toast_pending");
+    sessionStorage.getItem("today_appointment_toast_pending") === "true";
 
-    if (hasSwal()) {
-      Swal.fire({
-        toast: true,
-        icon: "info",
-        title: `今日有 ${todayAppointmentReminders.length} 筆預約`,
-        position: "top-end",
-        showConfirmButton: false,
-        timer: 4000,
-        timerProgressBar: true,
-      });
-    }
+  sessionStorage.removeItem("today_appointment_toast_pending");
+
+  if (shouldShowToast && hasSwal()) {
+    Swal.fire({
+      toast: true,
+      icon: "info",
+      title: `🔔 今日預約：${todayAppointmentReminders.length} 筆`,
+      position: "top-end",
+      showConfirmButton: false,
+      timer: 4000,
+      timerProgressBar: true,
+    });
   }
 }
 ////////////////////////////
@@ -415,41 +505,53 @@ async function showTodayAppointmentList() {
   });
 }
 
-
-
+//以下新版的login
 // async function login() {
-// //
-// //   try {
-// //     const data = await api("/auth/login", {
-// //       method: "POST",
-// //       body: JSON.stringify({
-// //         username:
-// //           document.getElementById("username").value,
-// //         password:
-// //           document.getElementById("password").value,
-// //       }),
-// //     });
+//   let data;
 
-// //     localStorage.setItem(
-// //       "access_token",
-// //       data.access_token,
-// //     );
+//   try {
+//     data = await api("/auth/login", {
+//       method: "POST",
+//       body: JSON.stringify({
+//         username: document.getElementById("username").value,
+//         password: document.getElementById("password").value,
+//       }),
+//     });
 
-// //     await showSuccess("登入成功");
-// //     goToPage("/");
-// //   } catch (err) {
-// //     showError("登入失敗", err);
-// //   }
-// ///////////////////////////以下新增
+//     localStorage.setItem("access_token", data.access_token);
+//   } catch (err) {
+//     showError("登入失敗", err);
+//     return;
+//   }
 
+//   try {
+//     const appointments = await api("/customer_reservation", {
+//       showLoading: false,
+//       cache: "no-store",
+//     });
+
+//     sessionStorage.setItem(
+//       "today_appointment_reminders",
+//       JSON.stringify({
+//         date: getTaipeiDateKey(),
+//         appointments,
+//       }),
+//     );
+//     sessionStorage.setItem("today_appointment_toast_pending", "true");
+//   } catch (err) {
+//     console.error("今日預約提醒讀取失敗", err);
+//     sessionStorage.removeItem("today_appointment_reminders");
+//     sessionStorage.removeItem("today_appointment_toast_pending");
+//   }
+
+//   goToPage("/");
 // }
 
-//以下新版的login
-async function login() {
-  let data;
+async function login(event) {
+  event?.preventDefault();
 
   try {
-    data = await api("/auth/login", {
+    const data = await api("/auth/login", {
       method: "POST",
       body: JSON.stringify({
         username: document.getElementById("username").value,
@@ -458,32 +560,15 @@ async function login() {
     });
 
     localStorage.setItem("access_token", data.access_token);
-  } catch (err) {
-    showError("登入失敗", err);
-    return;
-  }
 
-  try {
-    const appointments = await api("/customer_reservation", {
-      showLoading: false,
-      cache: "no-store",
-    });
-
-    sessionStorage.setItem(
-      "today_appointment_reminders",
-      JSON.stringify({
-        date: getTaipeiDateKey(),
-        appointments,
-      }),
-    );
-    sessionStorage.setItem("today_appointment_toast_pending", "true");
-  } catch (err) {
-    console.error("今日預約提醒讀取失敗", err);
     sessionStorage.removeItem("today_appointment_reminders");
     sessionStorage.removeItem("today_appointment_toast_pending");
-  }
+    sessionStorage.setItem("today_appointment_fetch_pending", "true");
 
-  goToPage("/");
+    goToPage("/");
+  } catch (err) {
+    showError("登入失敗", err);
+  }
 }
 
 function logout() {

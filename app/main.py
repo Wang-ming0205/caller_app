@@ -4,7 +4,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import Base, engine
-from app.api import admin,auth, customers, items, transactions, setup, users
+from app.api import admin,auth, customers, items, transactions, setup, users ,appointments
 from app.web import pages
 from app.web import pages, reservations
 
@@ -32,6 +32,7 @@ app.include_router(admin.router, prefix="/api")
 app.include_router(setup.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
 app.include_router(customers.router, prefix="/api")
+app.include_router(appointments.router , prefix ="/api")
 
 ## 新增：註冊消費項目 API
 app.include_router(items.router, prefix="/api")

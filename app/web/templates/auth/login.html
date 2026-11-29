@@ -2,13 +2,21 @@
 {% block content %}
 <div class="card narrow">
   <h2>登入</h2>
-  <label>帳號</label>
-  <input id="username"  autocomplete="username">
-  <label>密碼</label>
-  <input id="password" type="password" autocomplete="current-password">
-  <button onclick="login()">登入</button>
-  {#<button class="secondary" onclick="seedData()">建立測試資料 / 預設帳號</button>#}
-  {#<p class="hint">測試帳密：admin/admin123、manager/manager123、staff/staff123</p>#}
+
+  <form onsubmit="login(event)">
+    <label for="username">帳號</label>
+    <input id="username" autocomplete="username" required>
+
+    <label for="password">密碼</label>
+    <input
+      id="password"
+      type="password"
+      autocomplete="current-password"
+      required
+    >
+
+    <button type="submit">登入</button>
+  </form>
 </div>
 {% endblock %}
 {% block scripts %}<script>checkLoginStatus(false);</script>{% endblock %}
